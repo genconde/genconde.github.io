@@ -71,6 +71,130 @@
       <div class="outer">
         <section id="main">
   
+    <article id="post-RocketMQ-Guide" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
+  <div class="article-meta">
+    <a href="/2026/11/27/RocketMQ-Guide/" class="article-date">
+  <time class="dt-published" datetime="2026-11-27T12:18:51.000Z" itemprop="datePublished">2026-11-27</time>
+</a>
+    
+  </div>
+  <div class="article-inner">
+    
+    
+      <header class="article-header">
+        
+  
+    <h1 itemprop="name">
+      <a class="p-name article-title" href="/2026/11/27/RocketMQ-Guide/">RocketMQ_Guide</a>
+    </h1>
+  
+
+      </header>
+    
+    <div class="e-content article-entry" itemprop="articleBody">
+      
+        <h1 id="Apache-RocketMQ-领域模型介绍"><a href="#Apache-RocketMQ-领域模型介绍" class="headerlink" title="Apache RocketMQ 领域模型介绍"></a>Apache RocketMQ 领域模型介绍</h1><blockquote>
+<p>本文整理自 Apache RocketMQ 官方文档《领域模型概述》（版本 5.0）。<br>原文：<a target="_blank" rel="noopener" href="https://rocketmq.apache.org/zh/docs/domainModel/01main">https://rocketmq.apache.org/zh/docs/domainModel/01main</a></p>
+</blockquote>
+<p>Apache RocketMQ 是一款典型的分布式架构下的中间件产品，使用<strong>异步通信方式</strong>和<strong>发布订阅的消息传输模型</strong>。它具备异步通信的优势——系统拓扑简单、上下游耦合较弱，主要应用于<strong>异步解耦、流量削峰填谷</strong>等场景。</p>
+<hr>
+<h2 id="一、Apache-RocketMQ-领域模型"><a href="#一、Apache-RocketMQ-领域模型" class="headerlink" title="一、Apache RocketMQ 领域模型"></a>一、Apache RocketMQ 领域模型</h2><p><img src="https://web-file-zb.oss-cn-zhangjiakou.aliyuncs.com/strike/01a64acadba127d2a562ec4e783c7fbf.png?x-oss-date=20261127T121358Z&x-oss-expires=604800&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=LTAI5tCpWWKFPEkHf6H7ANzj/20261127/cn-zhangjiakou/oss/aliyun_v4_request&x-oss-signature=9a178441c2c8d97e4395608ccb3bb9f3b611544694b2771d83c788490994d6a6" alt="Apache RocketMQ 领域模型"></p>
+<p>如上图所示，Apache RocketMQ 中消息的生命周期主要分为 <strong>消息生产、消息存储、消息消费</strong> 三个部分：生产者生产消息并发送至服务端，消息被存储在服务端的主题中，消费者通过订阅主题消费消息。</p>
+<h3 id="1-消息生产"><a href="#1-消息生产" class="headerlink" title="1. 消息生产"></a>1. 消息生产</h3><ul>
+<li><strong>生产者（Producer）</strong>：用于产生消息的运行实体，一般集成于业务调用链路的上游。生产者是轻量级、匿名、无身份的。</li>
+</ul>
+<h3 id="2-消息存储"><a href="#2-消息存储" class="headerlink" title="2. 消息存储"></a>2. 消息存储</h3><ul>
+<li><strong>主题（Topic）</strong>：消息传输和存储的分组容器，主题内部由多个队列组成，消息的存储和水平扩展实际是通过主题内的队列实现的。</li>
+<li><strong>队列（MessageQueue）</strong>：消息传输和存储的实际单元容器，类比于其他消息队列中的「分区」。RocketMQ 通过流式特性的无限队列结构存储消息，消息在队列内具备顺序性存储特征。</li>
+<li><strong>消息（Message）</strong>：最小传输单元。消息具备<strong>不可变性</strong>，在初始化发送和完成存储后即不可变。</li>
+</ul>
+<h3 id="3-消息消费"><a href="#3-消息消费" class="headerlink" title="3. 消息消费"></a>3. 消息消费</h3><ul>
+<li><strong>消费者分组（ConsumerGroup）</strong>：发布订阅模型中定义的独立消费身份分组，用于统一管理底层运行的多个消费者。同一消费组的多个消费者必须保持消费逻辑和配置一致，共同分担订阅的消息，实现消费能力的水平扩展。</li>
+<li><strong>消费者（Consumer）</strong>：消费消息的运行实体，一般集成在业务调用链路的下游。消费者必须被指定到某一个消费组中。</li>
+<li><strong>订阅关系（Subscription）</strong>：发布订阅模型中消息过滤、重试、消费进度的规则配置，以消费组粒度进行管理。除过滤表达式外都是<strong>持久化</strong>的，即服务端重启或请求断开后订阅关系依然保留。</li>
+</ul>
+<hr>
+<h2 id="二、通信方式介绍"><a href="#二、通信方式介绍" class="headerlink" title="二、通信方式介绍"></a>二、通信方式介绍</h2><p>分布式系统架构下，将复杂系统拆分为多个独立子模块（如微服务），就需要考虑子模块间的远程通信。典型通信模式分为两种：<strong>同步 RPC 远程调用</strong> 与 <strong>基于中间件代理的异步通信</strong>。</p>
+<h3 id="1-同步-RPC-调用模型"><a href="#1-同步-RPC-调用模型" class="headerlink" title="1. 同步 RPC 调用模型"></a>1. 同步 RPC 调用模型</h3><p><img src="https://web-file-zb.oss-cn-zhangjiakou.aliyuncs.com/strike/0df06618a6a4912fa1f10c81a3571710.png?x-oss-date=20261127T121407Z&x-oss-expires=604799&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=LTAI5tCpWWKFPEkHf6H7ANzj/20261127/cn-zhangjiakou/oss/aliyun_v4_request&x-oss-signature=04505c9f4c69260a2e761246ceeddb6bf6edd89aae0f1d143545d89d8687b933" alt="同步 RPC 调用模型"></p>
+<p>同步 RPC 调用模型下，不同系统之间直接进行调用通信，每个请求直接从调用方发送到被调用方，并要求被调用方立即返回响应结果，以确定本次调用是否成功。</p>
+<blockquote>
+<p><strong>注意</strong>：此处的「同步」并不代表 RPC 的编程接口方式。RPC 也可以有异步非阻塞调用的编程方式，但本质上仍需要在指定时间内得到目标端的直接响应。</p>
+</blockquote>
+<h3 id="2-异步通信模型"><a href="#2-异步通信模型" class="headerlink" title="2. 异步通信模型"></a>2. 异步通信模型</h3><p><img src="https://web-file-zb.oss-cn-zhangjiakou.aliyuncs.com/strike/0838845b800168675fd88642a736e3e9.png?x-oss-date=20261127T121359Z&x-oss-expires=604800&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=LTAI5tCpWWKFPEkHf6H7ANzj/20261127/cn-zhangjiakou/oss/aliyun_v4_request&x-oss-signature=855d91719ce6e1578fb3556ab9152b956e6c4444c1ccd5e5e4549ae62e2dd241" alt="异步通信模型"></p>
+<p>异步消息通信模式下，各子系统之间无需强耦合直接连接，调用方只需将请求转化成异步事件（消息）发送给中间代理，发送成功即认为该异步链路调用完成；剩下的工作由中间代理负责将事件可靠通知到下游系统，确保任务执行完成。该中间代理一般就是消息中间件。</p>
+<p><strong>异步通信的优势：</strong></p>
+<ul>
+<li><strong>系统拓扑简单</strong>：调用方和被调用方统一和中间代理通信，系统是星型结构，易于维护和管理。</li>
+<li><strong>上下游耦合性弱</strong>：上下游系统之间弱耦合，结构更灵活，由中间代理负责缓冲和异步恢复；可独立升级和变更，互不影响。</li>
+<li><strong>容量削峰填谷</strong>：基于消息的中间代理具备很强的流量缓冲和整形能力，业务高峰到来时不会击垮下游。</li>
+</ul>
+<hr>
+<h2 id="三、消息传输模型介绍"><a href="#三、消息传输模型介绍" class="headerlink" title="三、消息传输模型介绍"></a>三、消息传输模型介绍</h2><p>主流消息中间件的传输模型主要为 <strong>点对点模型</strong> 和 <strong>发布订阅模型</strong>。</p>
+<h3 id="1-点对点模型"><a href="#1-点对点模型" class="headerlink" title="1. 点对点模型"></a>1. 点对点模型</h3><p><img src="https://web-file-zb.oss-cn-zhangjiakou.aliyuncs.com/strike/ff4411f83bf99ebe0905af842c92d337.png?x-oss-date=20261127T121404Z&x-oss-expires=604800&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=LTAI5tCpWWKFPEkHf6H7ANzj/20261127/cn-zhangjiakou/oss/aliyun_v4_request&x-oss-signature=d0568269344821f5cc9a8eee64aaa74ca52fa01ec7c879955bf419d205d25db7" alt="点对点模型"></p>
+<p>点对点模型也叫队列模型，特点：</p>
+<ul>
+<li><strong>消费匿名</strong>：消息上下游沟通的唯一身份就是队列，下游消费者从队列获取消息无法申明独立身份。</li>
+<li><strong>一对一通信</strong>：基于消费匿名特点，即使有多个下游消费者，都没有独立身份，因此共享队列中的消息，每条消息只会被唯一一个消费者处理。</li>
+</ul>
+<h3 id="2-发布订阅模型"><a href="#2-发布订阅模型" class="headerlink" title="2. 发布订阅模型"></a>2. 发布订阅模型</h3><p><img src="https://web-file-zb.oss-cn-zhangjiakou.aliyuncs.com/strike/e226af9acb0637a77bb9cd33195e09b8.png?x-oss-date=20261127T121400Z&x-oss-expires=604800&x-oss-signature-version=OSS4-HMAC-SHA256&x-oss-credential=LTAI5tCpWWKFPEkHf6H7ANzj/20261127/cn-zhangjiakou/oss/aliyun_v4_request&x-oss-signature=44e9ed6154e8e70cab53370b6939ebf904585ff20ee063eb859d45e836227450" alt="发布订阅模型"></p>
+<p>发布订阅模型特点：</p>
+<ul>
+<li><strong>消费独立</strong>：相比队列模型的匿名消费，发布订阅模型中消费方都具备身份（订阅组&#x2F;订阅关系），不同订阅组之间相互独立、不会相互影响。</li>
+<li><strong>一对多通信</strong>：基于独立身份的设计，同一主题内的消息可以被多个订阅组处理，每个订阅组都能拿到全量消息。</li>
+</ul>
+<h3 id="3-传输模型对比"><a href="#3-传输模型对比" class="headerlink" title="3. 传输模型对比"></a>3. 传输模型对比</h3><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>身份</th>
+<th>通信方式</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>点对点（队列模型）</td>
+<td>消费匿名</td>
+<td>一对一</td>
+<td>更简单</td>
+</tr>
+<tr>
+<td>发布订阅模型</td>
+<td>消费独立</td>
+<td>一对多</td>
+<td>扩展性更高</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>Apache RocketMQ 使用的传输模型为 <strong>发布订阅模型</strong>，因此也具有发布订阅模型的特点。</p>
+</blockquote>
+<hr>
+<h2 id="四、关键设计思想总结"><a href="#四、关键设计思想总结" class="headerlink" title="四、关键设计思想总结"></a>四、关键设计思想总结</h2><ul>
+<li><strong>解耦</strong>：通过异步中间件弱化上下游强依赖。</li>
+<li><strong>一对多分发</strong>：基于发布订阅模型，一份消息可被多个消费组独立消费。</li>
+<li><strong>负载均衡</strong>：消费者分组内的多个消费者共同分担消息，实现水平扩展。</li>
+<li><strong>顺序性</strong>：消息在队列（MessageQueue）内具备顺序性存储特征。</li>
+<li><strong>不可变性</strong>：消息一经发送并完成存储即不可变。</li>
+</ul>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/markmap-toolbar@0.18.10/dist/style.css"><script src="https://fastly.jsdelivr.net/npm/d3@7"></script><script src="https://fastly.jsdelivr.net/npm/markmap-view@0.18.10"></script><script src="https://fastly.jsdelivr.net/npm/markmap-toolbar@0.18.10"></script>
+<link rel="stylesheet" href="/css/markmap.css">
+
+<script src="/js/markmap.js"></script>
+
+      
+    </div>
+    <footer class="article-footer">
+      <a data-url="http://example.com/2026/11/27/RocketMQ-Guide/" data-id="cmwyycvys0000z8wefbya84ip" data-title="RocketMQ_Guide" class="article-share-link"><span class="fa fa-share">Share</span></a>
+      
+      
+      
+    </footer>
+  </div>
+  
+</article>
+
+
+
+  
     <article id="post-LangChain_v1_Complete_Guide" class="h-entry article article-type-post" itemprop="blogPost" itemscope itemtype="https://schema.org/BlogPosting">
   <div class="article-meta">
     <a href="/2026/09/04/LangChain_v1_Complete_Guide/" class="article-date">
@@ -6596,7 +6720,7 @@
   <div class="widget-wrap">
     <h3 class="widget-title">Archives</h3>
     <div class="widget">
-      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">September 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">August 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/07/">July 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/06/">June 2026</a></li></ul>
+      <ul class="archive-list"><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/11/">November 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/09/">September 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/08/">August 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/07/">July 2026</a></li><li class="archive-list-item"><a class="archive-list-link" href="/archives/2026/06/">June 2026</a></li></ul>
     </div>
   </div>
 
@@ -6607,6 +6731,10 @@
     <h3 class="widget-title">Recent Posts</h3>
     <div class="widget">
       <ul>
+        
+          <li>
+            <a href="/2026/11/27/RocketMQ-Guide/">RocketMQ_Guide</a>
+          </li>
         
           <li>
             <a href="/2026/09/04/LangChain_v1_Complete_Guide/">LangChain学习笔记</a>
@@ -6622,10 +6750,6 @@
         
           <li>
             <a href="/2026/07/12/Java_Concurrency_Guide/">Java并发编程学习笔记</a>
-          </li>
-        
-          <li>
-            <a href="/2026/06/18/JavaSE_Learning_Guide/">JavaSE学习笔记</a>
           </li>
         
       </ul>
